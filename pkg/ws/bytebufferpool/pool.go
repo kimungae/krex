@@ -41,6 +41,8 @@ const (
 	// defaultMaxSize is the admission limit applied before calibration,
 	// so a burst of oversized buffers cannot be retained by the pool.
 	defaultMaxSize = 64 * 1024
+
+	maxBufferPutSize = 1 << 20
 )
 
 // Pool represents byte buffer pool.
@@ -91,6 +93,10 @@ func Put(b *ByteBuffer) { defaultPool.Put(b) }
 //
 // The buffer mustn't be accessed after returning to the pool.
 func (p *Pool) Put(b *ByteBuffer) {
+	if cap(b.B) > maxBufferPutSize {
+		return
+	}
+
 	idx := index(len(b.B))
 
 	if atomic.AddUint64(&p.calls[idx], 1) > calibrateCallsThreshold {
